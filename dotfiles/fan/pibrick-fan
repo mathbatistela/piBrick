@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CLI to toggle the CPU fan (hwmon3/pwmfan, cooling_device0) between the kernel's
+# CLI to toggle the CPU fan (the pwmfan hwmon + pwm-fan cooling device, found by name) between the kernel's
 # automatic step_wise governor and a pinned manual level. Run with sudo.
 #
 # "auto" never touches thermal_zone0/mode — that was tried once and broke the
@@ -18,9 +18,8 @@
 # their own trip-crossing interrupts and the kernel governor tracks correctly.
 set -euo pipefail
 
-CD=/sys/class/thermal/cooling_device0
-ZONE=/sys/class/thermal/thermal_zone0
-HWMON=/sys/class/hwmon/hwmon3
+source /usr/local/lib/pibrick-fan/sysfs.sh
+pibrick_fan_resolve
 STATE=/etc/pibrick/fan-level
 SERVICE=pibrick-fan-manual.service
 

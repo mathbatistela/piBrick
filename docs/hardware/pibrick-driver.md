@@ -1,5 +1,10 @@
 # pibrick-driver — repo reference
 
+> **Historical.** This driver was removed from the device on 2026-12-18 and replaced by
+> [amarullz/pibrick-drivers](https://github.com/amarullz/pibrick-drivers) — see
+> [`pibrick-drivers.md`](pibrick-drivers.md). Kept because it documents the hardware lessons (button
+> contact noise, the PMIC forced shutdown) and the custom double-press work.
+
 [lshaf/pibrick-driver](https://github.com/lshaf/pibrick-driver): the out-of-tree Linux kernel driver
 tree for the piBrick Pocket-CM5's display, touchscreen, battery charger, and side buttons. Cloned on the
 device at `~/pi_brick/pibrick-driver`. For *what the hardware does* (subsystem-by-subsystem behavior),

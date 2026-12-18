@@ -1,0 +1,24 @@
+---
+# Our overrides on top of the driver's /etc/pibrick. Copies files only: never
+# deletes what the driver (on-suspend.sh, on-wakeup.sh, actions/*) or
+# pibrick-fan (fan-level) put there.
+- name: Install piBrick button action overrides
+  become: true
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../dotfiles/pibrick-buttons/"
+    dest: /etc/pibrick/
+    owner: root
+    group: root
+    mode: "0755"
+    directory_mode: "0755"
+
+# The driver installer stages /etc/pibrick with `cp -a`, which keeps the
+# checkout owner's uid. pibrick-button-service runs these scripts as root, so
+# a user-writable script there is a root escalation: force root ownership.
+- name: Make /etc/pibrick root-owned
+  become: true
+  ansible.builtin.file:
+    path: /etc/pibrick
+    owner: root
+    group: root
+    recurse: true

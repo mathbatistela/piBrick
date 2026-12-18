@@ -2,7 +2,7 @@
   "dms_repo": "https://github.com/AvengeMedia/DankMaterialShell.git",
   "last_applied_dms_commit": "d00368368940284c908db9a4821c34626551d2cc",
   "last_applied_dms_version": "v1.5.0+git4238",
-  "last_applied_date": "2026-07-20",
+  "last_applied_date": "2026-12-18",
   "files": [
     {
       "path": "quickshell/Modules/AppDrawer/AppDrawerPopout.qml",
@@ -23,6 +23,14 @@
     {
       "path": "quickshell/Modules/DankBar/Widgets/WorkspaceSwitcher.qml",
       "description": "Hard-cap the workspace switcher to 2 visible pills (centered on the active workspace), on top of the existing showOccupiedWorkspacesOnly setting. There's no upstream setting for a maximum pill count - occupied-only alone still grows unbounded as more workspaces get used, and this device's bar has no room to spare."
+    },
+    {
+      "path": "quickshell/ShellCore.qml",
+      "description": "Skip the sessionResumed surface recovery when the screen and the bar/frame surfaces are all still present. On this device the DSI panel never disconnects across suspend, and recreating the bar surfaces right after resume segfaults quickshell (exit 139, every resume). With the session locked before suspend (power-short.sh), that crash killed the lock client and niri showed its red 'dead lock' screen. Recovery still runs when something is actually missing, and output hotplugs still go through the screen-reconnect path."
+    },
+    {
+      "path": "quickshell/Modules/Plugins/PluginPopout.qml",
+      "description": "Set contentHandlesKeys: true so plugin popout content (e.g. the PibrickFan widget) can hold keyboard focus; otherwise DankPopoutStandalone's internal focusHelper wins the focus. This was a live local change in ~/dms with no backup here until 2026-12-18."
     }
   ]
 }

@@ -24,14 +24,19 @@ Three separate upstream repos, each owning a different layer:
 | Repo | Owns | Repo-structure reference |
 |---|---|---|
 | [amarullz/piBrick](https://github.com/amarullz/piBrick) | Hardware design: PCB/schematic links, 3D case files, product docs | [`piBrick-hw-repo.md`](piBrick-hw-repo.md) |
-| [lshaf/pibrick-driver](https://github.com/lshaf/pibrick-driver) | Linux kernel drivers: display panel, touchscreen, battery charger, side buttons | [`pibrick-driver.md`](pibrick-driver.md) |
+| [amarullz/pibrick-drivers](https://github.com/amarullz/pibrick-drivers) | Linux kernel drivers (DKMS): display panel, touchscreen, charger, accelerometer, RGB LEDs, plus the side-button service. **In use since 2026-12-18** | [`pibrick-drivers.md`](pibrick-drivers.md) |
+| [lshaf/pibrick-driver](https://github.com/lshaf/pibrick-driver) | The previous driver tree (historical: removed from the device 2026-12-18). Several subsections below still describe its sources where noted | [`pibrick-driver.md`](pibrick-driver.md) |
 | [amarullz/pibrick_pocketcm5_keyboard](https://github.com/amarullz/pibrick_pocketcm5_keyboard) | QMK/Vial firmware for the BBQ20 keyboard module (keys, trackpad, scroll wheel) | — (see the "Keyboard module" section below) |
 
-On the device itself, both are checked out under `~/pi_brick/` (`piBrick/`, `pibrick-driver/`,
-`pibrick_pocketcm5_keyboard/`). This repo (`piBrick` admin repo) does **not** vendor or reimplement
+On the device itself, both are checked out under `~/pi_brick/` (`piBrick/`, `pibrick-drivers/`,
+`pibrick_pocketcm5_keyboard/`; the old `pibrick-driver/` checkout is still there, no longer installed). This repo (`piBrick` admin repo) does **not** vendor or reimplement
 their install steps — see "Relationship to this repo" below.
 
 ## Display — Visionox VTDR6110 AMOLED over DSI1
+
+> File names in this section and the touchscreen one refer to the old `lshaf/pibrick-driver` tree. The
+> current driver's equivalents are `panel/panel-pibrick.c`, `touch/hyn_ts/` and `dts/pibrick.dts` (see
+> [`pibrick-drivers.md`](pibrick-drivers.md)).
 
 - `panel-pibrick-used.c` implements a standard Linux `drm_panel` driver for a **Visionox VTDR6110**
   AMOLED panel (function names are literally `visionox_vtdr6110_*`), wired to the CM5's DSI1 MIPI port.
@@ -40,7 +45,7 @@ their install steps — see "Relationship to this repo" below.
 - Reset/TE GPIOs declared in the dts are dummy/unused — panel power sequencing happens over the DSI
   command bus itself (`.prepare`/`.unprepare` in the drm_panel ops), not discrete GPIO toggling.
 - Backlight is a standard Linux `backlight_device` named `pibrick-backlight`
-  (`/sys/class/backlight/pibrick-backlight/brightness`, 0–1023).
+  (`/sys/class/backlight/pibrick-backlight/brightness`, **0–65535** with the current driver; it was 0–1023 under the old one).
 - A custom (non-standard) sysfs attribute, `pibrick_display_enable`, fully powers the panel on/off via
   `drm_panel_enable`/`drm_panel_disable` — found by `find /sys -name pibrick_display_enable`.
 
@@ -55,26 +60,32 @@ their install steps — see "Relationship to this repo" below.
 - Note: `fts/ft5x06.c` (FocalTech) also exists in the repo but isn't referenced by any dts fragment —
   appears to be a leftover from an earlier panel revision, not what's actually in use.
 
-## Battery charger — TI bq25890 over I2C1
+## Battery charger — TI BQ25895 over I2C1 (no fuel gauge on this board)
 
-- Device tree fragment@3: `bq25890@6a`, I2C address `0x6a` on `i2c1`, IRQ on GPIO26.
-- Config sets charge voltage/current (4.1V, 4A), termination/precharge current, boost mode (5V/3A, for
-  USB power-out), thermal regulation threshold.
-- Driver: `battery/bq25890_battery.c`.
+- `pibrick-charger` drives the BQ25895 at `0x6a` on `i2c1` and owns the unified `battery` power supply
+  (plus `bq25890-charger-0`). Charge target is the overlay's default: 4.20 V (programmed as 4.192 V)
+  and 4 A. The old driver charged to 4.096 V.
+- The overlay also declares MAX17048 (`0x36`) and STC3115 (`0x70`) fuel gauges, but **neither is fitted
+  on this board**. Their modules are disabled through `/etc/modprobe.d/pibrick-no-gauge.conf`, so the
+  percentage is the charger's voltage-based estimate. See [`pibrick-drivers.md`](pibrick-drivers.md).
+- Also on `i2c1`: an MMA8451 accelerometer at `0x1c` (`pibrick-mma8451`).
 
 ## CPU fan — standard in-tree `pwm-fan`, entirely kernel-managed
 
-Unlike the other subsystems above, the fan needs **no `pibrick-driver` code at all** — it's the
+Unlike the other subsystems above, the fan needs **no piBrick driver code at all** (only
+`dtparam=cooling_fan=on` in `config.txt`, since the CM5 DTBs ship the node disabled, plus
+`dtparam=fan_temp0_speed=100`, because the default level-1 duty of 75 stalls this fan) — it's the
 mainline Linux `pwm_fan.ko` hwmon driver plus the generic thermal framework, both already built into
 the stock kernel. Full investigation notes, the manual-override tool, and the safety gotcha below are
 in [`docs/setup/fan-control.md`](../setup/fan-control.md); this section is just the hardware facts.
 
-- **`hwmon3` (`pwmfan`)**, driven by `pwmchip0`: `pwm1` (0–255 duty), `pwm1_enable`, `fan1_input`
+- **`hwmonN` named `pwmfan`** (index varies between boots and drivers: it was `hwmon3`, became `hwmon4`
+  after the 2026-12-18 driver swap; `pibrick-fan` finds it by name), driven by `pwmchip0`: `pwm1` (0–255 duty), `pwm1_enable`, `fan1_input`
   (tachometer RPM). Bound as **`cooling_device0`** (`type: pwm-fan`) to **`thermal_zone0`**
   (`cpu-thermal`) via the device tree's `cooling_fan` node (`compatible = "pwm-fan"`) — this binding
   isn't set through `config.txt` `dtparam=`/`dtoverlay=` lines, it's baked into the base overlay/dtb.
 - **Cooling curve** (from the `cooling_fan` node's `cooling-levels`): 5 states (0–4) → PWM duty
-  `0 / 75 / 125 / 175 / 250` (of 255), mapped to `thermal_zone0`'s 4 **active** trip points at
+  `0 / 100 / 125 / 175 / 250` (of 255; level 1 raised from the default 75 by `fan_temp0_speed=100`, since 75 stalls this fan), mapped to `thermal_zone0`'s 4 **active** trip points at
   `50 / 60 / 67.5 / 75 °C`, each with `5 °C` hysteresis, plus a `110 °C` **critical** trip that triggers
   an independent system shutdown — evaluated directly by the thermal core, not through the cooling
   device/governor path, so it still fires even while the fan is manually pinned.
@@ -99,6 +110,13 @@ in [`docs/setup/fan-control.md`](../setup/fan-control.md); this section is just 
   `docs/setup/fan-control.md`), not raw sysfs writes.
 
 ## Carrier-board buttons (power + 1 user button) — userspace polling, not a kernel driver
+
+> **Historical (old driver).** Since 2026-12-18 the buttons are handled by upstream's
+> `pibrick-button-service`: separate lines (power `gpiochip10`/20, user `gpiochip0`/23), short/long at
+> 700 ms, no double-press. Actions: power short → lock screen + suspend, user short → brightness (an eighth of the
+> range per step), user long → display toggle. See [`pibrick-drivers.md`](pibrick-drivers.md#button-service).
+> The rest of this section describes the old `pibrickbtn` and is kept for its hardware lessons (the noisy
+> power contacts, the PMIC forced shutdown).
 
 Note: this is a **different physical pair** from the keyboard module's own 5 "User Buttons" + rotary
 encoder covered below — these two are wired directly to the CM5 carrier board itself.
@@ -156,7 +174,8 @@ separate HID interfaces**, all tagged `Uniq=vial:f64c2b3c` (the Vial firmware's 
 
 Because it's standard HID, it works out of the box under X11, labwc, or niri/Wayland — no udev rules or
 custom driver needed for normal use. The one udev rule that *does* exist
-(`/etc/udev/rules.d/99-vial.rules`, installed by `pibrick-driver`'s `install.sh`) only relaxes
+(`/etc/udev/rules.d/99-vial.rules`, installed by the old `pibrick-driver`'s `install.sh`; **not present on
+the device as of 2026-12-18**, and the current driver doesn't install it) only relaxes
 `/dev/hidraw*` permissions for the logged-in user, so Vial's browser-based WebHID configurator can remap
 keys without running as root.
 
@@ -212,9 +231,10 @@ QMK build).
 
 ## Relationship to this repo
 
-This repo does not vendor or re-run `pibrick-driver`'s `install.sh` (kernel module build, dtbo install,
-`/boot/firmware/config.txt` edits, `pibrick.service`/button setup) — that repo is the source of truth
-for the hardware layer and is already installed and working on the device. This repo's Ansible
+This repo does not vendor or re-run `pibrick-drivers`' `install.sh` (DKMS modules, dtbo install,
+`/boot/firmware/config.txt` edits, button service) — that repo is the source of truth for the hardware
+layer. The exception is a few small overrides layered on top (button actions, the fuel-gauge modprobe file),
+listed in [`pibrick-drivers.md`](pibrick-drivers.md#local-adjustments-this-device-needs). This repo's Ansible
 automation (`ansible/`) only manages the desktop/OS layer on top: dotfiles, VNC, and apt packages. See
 [`docs/setup/niri-dms-setup.md`](../setup/niri-dms-setup.md) for how the niri + DankMaterialShell desktop stack
 on top of this hardware was built.

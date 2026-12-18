@@ -1,12 +1,16 @@
 # Fan control — investigation notes and the `pibrick-fan` tool
 
 The CPU fan is entirely managed by the mainline Linux `pwm_fan.ko` hwmon driver and the generic
-thermal framework — no `pibrick-driver` code involved (see `docs/hardware/overview.md`'s "CPU fan" section
+thermal framework — no piBrick driver code involved (see `docs/hardware/overview.md`'s "CPU fan" section
 for the hardware facts: hwmon/cooling-device wiring, the trip/PWM table, hysteresis). This doc covers
 *how manual control was figured out*, the safety incident that shaped its design, and how to use the
 `pibrick-fan` CLI this repo installs.
 
 ## Investigation: finding a lever that actually holds
+
+> The indexes below (`hwmon3`, `cooling_device0`, `thermal_zone0`) were the ones at the time. They shift
+> when other drivers register nodes: after the 2026-12-18 driver swap the fan became `hwmon4`. The tool
+> now resolves them by name (`pwmfan`, `pwm-fan`, `cpu-thermal`) through `/usr/local/lib/pibrick-fan/sysfs.sh`.
 
 Two sysfs surfaces touch the same hardware, and only one of them is a reliable manual override:
 

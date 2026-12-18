@@ -1,4 +1,11 @@
 ---
+- name: Install pibrick-fan sysfs helper
+  become: true
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../dotfiles/fan/pibrick-fan-sysfs.sh"
+    dest: /usr/local/lib/pibrick-fan/sysfs.sh
+    mode: "0644"
+
 - name: Install pibrick-fan CLI
   become: true
   ansible.builtin.copy:

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Re-asserts /etc/pibrick/fan-level onto cooling_device0/cur_state on a tight loop.
+# Re-asserts /etc/pibrick/fan-level onto the pwm-fan cooling device's cur_state on a tight loop.
 # Runs only while pibrick-fan-manual.service is active; see `pibrick-fan` for the CLI.
 #
 # The kernel's step_wise governor is still live underneath this (we never disable
@@ -9,7 +9,8 @@
 # independently of cur_state, so it still fires even while a manual level is pinned.
 set -euo pipefail
 
-CD=/sys/class/thermal/cooling_device0
+source /usr/local/lib/pibrick-fan/sysfs.sh
+pibrick_fan_resolve
 STATE=/etc/pibrick/fan-level
 
 while true; do
