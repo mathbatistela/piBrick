@@ -34,3 +34,6 @@
 
 - name: Apply DankMaterialShell plugins
   ansible.builtin.include_tasks: dms-plugins.yml
+
+- name: Apply piBrick button action overrides
+  ansible.builtin.include_tasks: buttons.yml
