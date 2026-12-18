@@ -9,7 +9,8 @@ REF_DIR="$REPO_ROOT/.reference"
 mkdir -p "$REF_DIR"
 
 declare -A REPOS=(
-  [pibrick-driver]="https://github.com/lshaf/pibrick-driver.git"
+  [pibrick-drivers]="https://github.com/amarullz/pibrick-drivers.git"
+  [pibrick-driver]="https://github.com/lshaf/pibrick-driver.git"  # historical, replaced 2026-12-18
   [pibrick_pocketcm5_keyboard]="https://github.com/amarullz/pibrick_pocketcm5_keyboard.git"
 )
 

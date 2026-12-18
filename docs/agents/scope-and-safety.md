@@ -10,10 +10,12 @@ Via `ansible/` (see [`ansible-workflow.md`](ansible-workflow.md)):
 
 ## What it does not manage
 
-- **Kernel drivers** (display/touch/battery/buttons) — owned by
-  [lshaf/pibrick-driver](https://github.com/lshaf/pibrick-driver), cloned on the device at
-  `~/pi_brick/pibrick-driver`. Don't reimplement its `install.sh` here; link to it. See
-  `docs/hardware/overview.md` for what it does.
+- **Kernel drivers** (display/touch/charger/accelerometer/LEDs/buttons) — owned by
+  [amarullz/pibrick-drivers](https://github.com/amarullz/pibrick-drivers) (DKMS), cloned on the device at
+  `~/pi_brick/pibrick-drivers` (since 2026-12-18; it replaced lshaf/pibrick-driver). Don't reimplement its
+  `install.sh` here; link to it. The repo does manage a few overrides on top: `/etc/pibrick` button
+  actions and `/etc/modprobe.d/pibrick-no-gauge.conf`. A driver reinstall overwrites `/etc/pibrick`, so
+  reapply the playbook afterwards. See `docs/hardware/pibrick-drivers.md`.
 - **Keyboard firmware** — owned by
   [amarullz/pibrick_pocketcm5_keyboard](https://github.com/amarullz/pibrick_pocketcm5_keyboard) (RP2040
   QMK/Vial), cloned at `~/pi_brick/pibrick_pocketcm5_keyboard`. Reflashing it is a manual physical

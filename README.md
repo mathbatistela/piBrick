@@ -7,7 +7,8 @@ device itself).
 - `docs/hardware/` — the physical device and its upstream repos:
   - `overview.md` — what the interactable hardware is and how the drivers use it (display, touch,
     battery, buttons, keyboard/trackpad/scroll-wheel)
-  - `pibrick-driver.md`, `piBrick-hw-repo.md` — repo-structure references for the two upstream hardware
+  - `pibrick-drivers.md` (current driver), `pibrick-driver.md` (previous, historical), `piBrick-hw-repo.md` —
+    repo-structure references for the upstream hardware
     repos (kernel drivers; case/PCB design)
 - `docs/setup/` — build-log/investigation notes for software configured on the device:
   - `niri-dms-setup.md` — the custom niri + DankMaterialShell desktop stack
@@ -23,7 +24,8 @@ device itself).
   reapply them after any `~/dms` update
 
 Kernel driver install (display/touch/battery/button) and the keyboard firmware are **not** managed
-here — see [lshaf/pibrick-driver](https://github.com/lshaf/pibrick-driver) and
+here — see [amarullz/pibrick-drivers](https://github.com/amarullz/pibrick-drivers) (installed via its own
+`scripts/install.sh`; this repo only adds small overrides, see `docs/hardware/pibrick-drivers.md`) and
 [amarullz/pibrick_pocketcm5_keyboard](https://github.com/amarullz/pibrick_pocketcm5_keyboard), both
 already checked out on the device under `~/pi_brick/`.
 
