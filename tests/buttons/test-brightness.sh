@@ -13,4 +13,6 @@ check "steps up (new scale)"  "$(run 8192 65535)"  "16384"
 check "wraps to min step"     "$(run 65535 65535)" "8192"
 check "old scale still works" "$(run 128 1023)"    "256"
 check "old scale wraps"       "$(run 1023 1023)"   "128"
+check "last step hits max"    "$(run 57344 65535)" "65535"
+check "old scale hits max"    "$(run 896 1023)"    "1023"
 exit $fail

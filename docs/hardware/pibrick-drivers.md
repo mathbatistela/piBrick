@@ -39,7 +39,7 @@ at minimum the `buttons.yml` and `pibrick-drivers.yml` tasks of the `dotfiles` r
 | `hyn_ts` | Hynitron CST66xx touch, I2C0 `0x5a` (also `edt_ft5x06` for the 5.48" panel) | ✅ |
 | `pibrick-charger` | TI BQ25895 charger, I2C1 `0x6a`. Owns the unified `battery` power supply | ✅ |
 | `pibrick-battery` | MAX17048 fuel gauge, I2C1 `0x36` | ❌ not populated, disabled (below) |
-| `pibrick-stc3115` | STC3115 fuel gauge, I2C1 `0x70` | ❌ not populated (probe fails `-121`) |
+| `pibrick-stc3115` | STC3115 fuel gauge, I2C1 `0x70` | ❌ not populated, disabled (below) |
 | `pibrick-mma8451` | MMA8451 accelerometer, I2C1 `0x1c` | ✅ (WHO_AM_I `0x1a`) |
 
 The overlay also adds `pwm-leds` on RP1 `pwm0` (GPIO 12/13/19): `/sys/class/leds/usr-{red,green,blue}`.
