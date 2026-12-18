@@ -118,6 +118,10 @@ and `on-wakeup.sh`) unloads touch and the charger, turns the keyboard off over U
 restores them on wake. Wake sources: the power button (the CM5's own PWR_BUT, AON GPIO 20) and the RTC
 (`echo +20 | sudo tee /sys/class/rtc/rtc0/wakealarm` before `systemctl suspend`, handy for unattended tests).
 
-Known issue: **DMS (quickshell) segfaults on every resume**, while "Recreating bar surfaces" (exit 139). systemd
-restarts it in about 3 s, so the bar blinks back. It's a DMS bug, not a driver one, and isn't fixed yet. The
-upstream driver and Raspberry Pi both still call suspend a preview.
+**DMS crash on resume (fixed locally).** DMS v1.5.0+git4238 rebuilt its bar surfaces on every resume, and that
+segfaulted quickshell (exit 139). With the session locked before suspend, the crash took the lock client down
+with it, and niri showed its solid-red "dead lock" screen. The local patch
+`dms-patches/files/quickshell/ShellCore.qml` skips that recovery when the screen and surfaces are intact (the
+DSI panel never disconnects). Upstream fixed it the same way in `6e8c49037` ("shell: stop rebuilding surfaces on
+resume"), but only on top of its dux-qt-runtime rewrite, so the patch can go once DMS is updated past that
+commit. Both the upstream driver and Raspberry Pi still call suspend a preview.
