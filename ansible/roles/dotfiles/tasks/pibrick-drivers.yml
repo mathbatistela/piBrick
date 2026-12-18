@@ -1,0 +1,11 @@
+---
+# Local tweaks on top of amarullz/pibrick-drivers (installed by its own
+# scripts/install.sh, not by this repo).
+- name: Keep the phantom fuel-gauge drivers from loading
+  become: true
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../dotfiles/pibrick-drivers/pibrick-no-gauge.conf"
+    dest: /etc/modprobe.d/pibrick-no-gauge.conf
+    owner: root
+    group: root
+    mode: "0644"
