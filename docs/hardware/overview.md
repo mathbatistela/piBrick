@@ -113,7 +113,7 @@ in [`docs/setup/fan-control.md`](../setup/fan-control.md); this section is just 
 
 > **Historical (old driver).** Since 2026-12-18 the buttons are handled by upstream's
 > `pibrick-button-service`: separate lines (power `gpiochip10`/20, user `gpiochip0`/23), short/long at
-> 700 ms, no double-press. Actions: power short → lock screen, user short → brightness (an eighth of the
+> 700 ms, no double-press. Actions: power short → lock screen + suspend, user short → brightness (an eighth of the
 > range per step), user long → display toggle. See [`pibrick-drivers.md`](pibrick-drivers.md#button-service).
 > The rest of this section describes the old `pibrickbtn` and is kept for its hardware lessons (the noisy
 > power contacts, the PMIC forced shutdown).

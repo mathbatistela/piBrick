@@ -86,12 +86,38 @@ immediately. There is no double-press. It runs as root, so action scripts that t
 to the user with `runuser` (see `actions/lock-screen.sh`).
 
 Upstream defaults, for reference: power short → suspend if `/sys/power/state` has `mem`, otherwise
-low-power mode, display off and keyboard off. User long → display toggle with an LED blink. This device
-keeps lock-screen on power short until suspend is verified (plan Task 6).
+low-power mode, display off and keyboard off. User long → display toggle with an LED blink.
+
+This device: **power short → lock the screen (DMS), then suspend** (`dotfiles/pibrick-buttons/power-short.sh`,
+tested by `tests/buttons/test-power-short.sh`). It only locks when there is no `mem` sleep state, or when the
+system resumed less than 3 s ago (read from the journal's monotonic `Operation 'suspend' finished`), so the
+press that woke it can't put it straight back to sleep. In practice the service doesn't seem to see the wake
+press at all, so this is just a safeguard.
 
 ## Suspend
 
-Upstream supports suspend-to-RAM: the sleep hook unloads touch and the power drivers and disables the
-keyboard over USB `authorized` on suspend, then restores them on wake. It needs the Raspberry Pi **beta**
-kernel/firmware channel (`raspi-config nonint do_beta_mode B1`, the same thing pibrick-os does). Not enabled
-on this device yet: on the stable kernel `/sys/power/state` is empty.
+**Working since 2026-12-18** (Raspberry Pi suspend-to-RAM preview). It took three things:
+
+1. **Beta kernel.** The stable 6.18.34 kernel has `CONFIG_SUSPEND` unset. The beta channel's 6.18.67 has it.
+   Only the kernel, headers, `raspi-firmware` and `rpi-eeprom` were upgraded, not a `full-upgrade`. Enable the
+   channel with `raspi-config nonint do_beta_mode B1`, which also points the EEPROM channel at `latest`.
+2. **Bootloader ≥ 2026-12-02, fully rewritten.** An A/B update (the default on the 2712) installs the new
+   version but leaves `/proc/device-tree/chosen/bootloader/suspend-to-ram` at `0`, and the kernel then lists
+   no sleep states. Raspberry Pi's official route is the Imager "bootloader recovery" SD card. On this
+   SD-booting CM5 Lite, staging the classic recovery update on the boot partition worked too, with no
+   spare card:
+   ```sh
+   sudo RPI_EEPROM_IMMEDIATE_UPDATE=0 AB_EEPROM=0      rpi-eeprom-update -f /usr/lib/firmware/raspberrypi/bootloader-2712/latest/pieeprom-2026-12-02.bin
+   sudo reboot   # ROM runs recovery.bin, rewrites the whole EEPROM; keeps the current EEPROM config
+   ```
+3. **Check:** `od -An -tx1 /proc/device-tree/chosen/bootloader/suspend-to-ram` → `00 00 00 01`,
+   `cat /sys/power/state` → `mem`, `cat /sys/power/mem_sleep` → `[deep]`.
+
+The driver's sleep hook (`/usr/lib/systemd/system-sleep/pibrick-touchscreen` → `/etc/pibrick/on-suspend.sh`
+and `on-wakeup.sh`) unloads touch and the charger, turns the keyboard off over USB `authorized`, and dims the LEDs, then
+restores them on wake. Wake sources: the power button (the CM5's own PWR_BUT, AON GPIO 20) and the RTC
+(`echo +20 | sudo tee /sys/class/rtc/rtc0/wakealarm` before `systemctl suspend`, handy for unattended tests).
+
+Known issue: **DMS (quickshell) segfaults on every resume**, while "Recreating bar surfaces" (exit 139). systemd
+restarts it in about 3 s, so the bar blinks back. It's a DMS bug, not a driver one, and isn't fixed yet. The
+upstream driver and Raspberry Pi both still call suspend a preview.
