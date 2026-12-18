@@ -15,7 +15,8 @@ The same driver is what [amarullz/pibrick-os](https://github.com/amarullz/pibric
 - apt-installs `dkms`, `build-essential`, `device-tree-compiler` and the matching `linux-headers`;
 - registers DKMS package **`pibrick-drivers/1.0.0`**. Modules land in `/lib/modules/$(uname -r)/updates/dkms/`
   and **rebuild automatically on kernel upgrades**: no per-boot build script, no auto-reboot;
-- builds `dts/pibrick.dts` → `/boot/firmware/overlays/pibrick.dtbo`, appends `dtoverlay=pibrick` to `config.txt`;
+- builds `dts/pibrick.dts` → `/boot/firmware/overlays/pibrick.dtbo`, appends `dtoverlay=pibrick` to `config.txt`
+  (only if a bare `dtoverlay=pibrick` line isn't already there);
 - writes `/etc/modules-load.d/pibrick.conf` (all six modules);
 - installs `pibrick-button-service` (`/usr/sbin/`, systemd unit `pibrick-button-service.service`) and
   **overwrites `/etc/pibrick/`** with its default action scripts (`cp -a`, so they come out owned by
@@ -53,18 +54,25 @@ The CPU fan is on a different PWM block (`1f0009c000.pwm`), so the two don't cla
   (and the same for `pibrick_stc3115`). It uses `install … /bin/true` rather than `blacklist`, because
   `modules-load.d` and `on-wakeup.sh` load these by name and ignore blacklists. With no provider,
   `pibrick-charger` falls back to its own BQ25895 voltage-based estimate.
-- **Battery overlay parameters.** `dtoverlay=pibrick,battery_capacity=5000,battery_max_voltage_uv=4200000`:
-  4.20 V target (BQ25895 programs 4.192 V). The old driver charged to 4.096 V. Don't raise it beyond what the
-  cell's datasheet allows (the driver accepts 4.2/4.3/4.4 V).
+- **Battery: plain `dtoverlay=pibrick`, no parameters.** The overlay's defaults already match this cell:
+  5000 mAh and 4.20 V regulation (the BQ25895 programs 4.192 V; the old driver charged to 4.096 V). Keep the
+  line bare: upstream `install.sh`/`uninstall.sh` only match `^dtoverlay=pibrick( |$)`. A line with
+  `,param=…` gets duplicated on reinstall and orphaned on uninstall. If you ever need parameters
+  (`battery_max_voltage_uv` accepts 4.2/4.3/4.4 V; stay within the cell's datasheet), fix that line by hand
+  around any reinstall.
 - **Fan.** The CM5 base DTBs ship `cooling_fan` disabled, and the firmware only enables it when it detects
   a fan at boot. After the migration that detection stopped happening, so `config.txt` now forces it, on
   the base DT:
   ```ini
   dtoverlay=
   dtparam=cooling_fan=on
+  dtparam=fan_temp0_speed=100
   ```
   The empty `dtoverlay=` matters: a `dtparam` binds to the last `dtoverlay` above it. That would be
-  `[pi5]`'s `nospi10`, since the CM5 matches `[pi5]`.
+  `[pi5]`'s `nospi10`, since the CM5 matches `[pi5]`. `fan_temp0_speed` raises the level-1 duty from the default
+  75/255, which **stalls this fan** (it kicks to ~120 rpm and stops, over and over), to 100. Measured from rest:
+  75 stalls, 90 barely starts, 100 holds about 1640 rpm, 110 about 2360 rpm. Levels 2–4 keep their defaults
+  (125/175/250).
 - **Button actions.** This repo owns `/etc/pibrick/{power-short,user-short,user-long}.sh` and
   `actions/{brightness,lock-screen,power-menu}.sh` (`dotfiles/pibrick-buttons/`, `buttons.yml`, which also forces
   root ownership). `on-suspend.sh`/`on-wakeup.sh` and the other `actions/*` stay upstream's.

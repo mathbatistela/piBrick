@@ -63,8 +63,8 @@ their install steps — see "Relationship to this repo" below.
 ## Battery charger — TI BQ25895 over I2C1 (no fuel gauge on this board)
 
 - `pibrick-charger` drives the BQ25895 at `0x6a` on `i2c1` and owns the unified `battery` power supply
-  (plus `bq25890-charger-0`). Charge target comes from the overlay parameters: currently 4.20 V
-  (programmed as 4.192 V) and 4 A. The old driver charged to 4.096 V.
+  (plus `bq25890-charger-0`). Charge target is the overlay's default: 4.20 V (programmed as 4.192 V)
+  and 4 A. The old driver charged to 4.096 V.
 - The overlay also declares MAX17048 (`0x36`) and STC3115 (`0x70`) fuel gauges, but **neither is fitted
   on this board**. Their modules are disabled through `/etc/modprobe.d/pibrick-no-gauge.conf`, so the
   percentage is the charger's voltage-based estimate. See [`pibrick-drivers.md`](pibrick-drivers.md).
@@ -73,7 +73,8 @@ their install steps — see "Relationship to this repo" below.
 ## CPU fan — standard in-tree `pwm-fan`, entirely kernel-managed
 
 Unlike the other subsystems above, the fan needs **no piBrick driver code at all** (only
-`dtparam=cooling_fan=on` in `config.txt`, since the CM5 DTBs ship the node disabled) — it's the
+`dtparam=cooling_fan=on` in `config.txt`, since the CM5 DTBs ship the node disabled, plus
+`dtparam=fan_temp0_speed=100`, because the default level-1 duty of 75 stalls this fan) — it's the
 mainline Linux `pwm_fan.ko` hwmon driver plus the generic thermal framework, both already built into
 the stock kernel. Full investigation notes, the manual-override tool, and the safety gotcha below are
 in [`docs/setup/fan-control.md`](../setup/fan-control.md); this section is just the hardware facts.
@@ -84,7 +85,7 @@ in [`docs/setup/fan-control.md`](../setup/fan-control.md); this section is just 
   (`cpu-thermal`) via the device tree's `cooling_fan` node (`compatible = "pwm-fan"`) — this binding
   isn't set through `config.txt` `dtparam=`/`dtoverlay=` lines, it's baked into the base overlay/dtb.
 - **Cooling curve** (from the `cooling_fan` node's `cooling-levels`): 5 states (0–4) → PWM duty
-  `0 / 75 / 125 / 175 / 250` (of 255), mapped to `thermal_zone0`'s 4 **active** trip points at
+  `0 / 100 / 125 / 175 / 250` (of 255; level 1 raised from the default 75 by `fan_temp0_speed=100`, since 75 stalls this fan), mapped to `thermal_zone0`'s 4 **active** trip points at
   `50 / 60 / 67.5 / 75 °C`, each with `5 °C` hysteresis, plus a `110 °C` **critical** trip that triggers
   an independent system shutdown — evaluated directly by the thermal core, not through the cooling
   device/governor path, so it still fires even while the fan is manually pinned.
